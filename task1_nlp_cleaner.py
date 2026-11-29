@@ -1,9 +1,13 @@
 import json
 import re
 from pathlib import Path
+import nltk
 from nltk.corpus import stopwords
 from nltk.tokenize import word_tokenize
 from collections import Counter
+
+nltk.download("stopwords", quiet=True)
+nltk.download("punkt_tab", quiet=True)  
 
 DATA_FILE = Path("data/support_tickets.json")
 
@@ -35,7 +39,9 @@ def clean_tickets(tickets):
 
         seen_ids.add(ticket_id)
 
-        cleaned.append(ticket)
+        cleaned_ticket = ticket.copy()
+        cleaned_ticket["query"] = re.sub(r"<[^>]+>", "", query).strip()
+        cleaned.append(cleaned_ticket)
 
     return cleaned
 
