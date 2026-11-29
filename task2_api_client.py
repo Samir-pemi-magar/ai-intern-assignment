@@ -5,11 +5,13 @@ API_URL = "https://jsonplaceholder.typicode.com/posts"
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(levelname)s: %(message)s"
+    format="%(asctime)s %(levelname)s: %(message)s"
 )
 
 def fetch_posts():
     """Fetch posts from the JSONPlaceholder API."""
+
+    logging.info("Starting request to %s", API_URL)
 
     try:
         response = requests.get(API_URL, timeout=10)
@@ -17,6 +19,9 @@ def fetch_posts():
         response.raise_for_status()
 
         posts = response.json()
+
+        logging.info("Request succeeded (status %s), received %d posts.",
+                     response.status_code, len(posts))
 
         return posts
 
@@ -28,6 +33,12 @@ def fetch_posts():
 
     except requests.exceptions.HTTPError as error:
         logging.error("HTTP error occurred: %s", error)
+
+    except requests.exceptions.RequestException as error:
+        logging.error("Request failed: %s", error)
+
+    except ValueError:
+        logging.error("The API returned invalid JSON.")
 
     return None
 
@@ -72,8 +83,13 @@ def main():
     posts = fetch_posts()
 
     if posts is not None:
-        documents = transform_posts(posts)
-        logging.info("Successfully transformed %d API posts.", len(documents))
+        try:
+            documents = transform_posts(posts)
+            logging.info("Successfully transformed %d API posts.", len(documents))
+        except (KeyError, TypeError) as error:
+            logging.error("Unexpected API data format: %s", error)
+            documents = get_fallback_documents()
+            logging.warning("Using fallback documents.")
     else:
         documents = get_fallback_documents()
         logging.warning("Using fallback documents.")
